@@ -6,11 +6,27 @@ const parentDirectory = path.resolve(process.cwd(), '..');
 
 export async function GET() {
   try {
-    const files = await fs.promises.readdir(parentDirectory);
-    const imageFiles = files.filter(file => {
-      const ext = path.extname(file).toLowerCase();
-      return ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(ext);
-    });
+    // Read remote URLs if uploaded
+    let remoteUrlsConfig = {};
+    try {
+      const remoteData = await fs.promises.readFile(path.join(parentDirectory, 'remote_urls.json'), 'utf8');
+      remoteUrlsConfig = JSON.parse(remoteData);
+    } catch (e) {
+      // Ignore if file doesn't exist
+    }
+
+    let imageFiles = [];
+    if (Object.keys(remoteUrlsConfig).length > 0) {
+      // If remote URLs exist, use them as the primary list of images
+      imageFiles = Object.keys(remoteUrlsConfig);
+    } else {
+      // Otherwise fallback to local files
+      const files = await fs.promises.readdir(parentDirectory);
+      imageFiles = files.filter(file => {
+        const ext = path.extname(file).toLowerCase();
+        return ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(ext);
+      });
+    }
 
     // Sort naturally by filename (e.g. 1.jpg, 2.jpg, ..., 10.jpg)
     imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
@@ -29,15 +45,6 @@ export async function GET() {
     try {
       const mapData = await fs.promises.readFile(path.join(parentDirectory, 'map.json'), 'utf8');
       mapConfig = JSON.parse(mapData);
-    } catch (e) {
-      // Ignore if file doesn't exist
-    }
-
-    // Read remote URLs if uploaded
-    let remoteUrlsConfig = {};
-    try {
-      const remoteData = await fs.promises.readFile(path.join(parentDirectory, 'remote_urls.json'), 'utf8');
-      remoteUrlsConfig = JSON.parse(remoteData);
     } catch (e) {
       // Ignore if file doesn't exist
     }
